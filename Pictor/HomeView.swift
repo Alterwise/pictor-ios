@@ -1,4 +1,5 @@
 import Photos
+import PictorCore
 import PhotosUI
 import SwiftUI
 
@@ -153,6 +154,7 @@ struct StitchJob: Identifiable {
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var format = ExportFormat.current
+    @State private var corners = CornerStyle.current
 
     var body: some View {
         NavigationStack {
@@ -164,6 +166,16 @@ struct SettingsView: View {
                     .onChange(of: format) { _, value in ExportFormat.current = value }
                 } footer: {
                     Text(t("存相册、分享时用这个格式；JPG 和 HEIC 质量 90%。", "Used when saving and sharing; JPG and HEIC at 90% quality."))
+                }
+                Section {
+                    Picker(t("截图边角", "Screenshot corners"), selection: $corners) {
+                        Text(t("原样", "As captured")).tag(CornerStyle.original)
+                        Text(t("圆角", "Rounded")).tag(CornerStyle.rounded)
+                    }
+                    .onChange(of: corners) { _, value in CornerStyle.current = value }
+                } footer: {
+                    Text(t("圆角：打开的图切成 12 点圆角，圆角外透明（存 JPG 时是黑色，建议配 PNG）。",
+                           "Rounded: opened images get 12 pt rounded corners, transparent outside (use PNG; JPG fills them black)."))
                 }
                 Section(t("关于", "About")) {
                     LabeledContent(t("版本", "Version"),

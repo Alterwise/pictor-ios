@@ -3,12 +3,31 @@ import PictorRender
 import SwiftUI
 
 /// 一张要编辑的图。
+/// 打开时按设置处理截图边角（和 Mac 版 v0.1.5 同一套 CornerStyle）：iOS 的图都按区域截图算，选「圆角」就切成 12 点圆角。
 struct EditTarget: Identifiable {
     let id = UUID()
     let image: CGImage
 
+    init(image: CGImage) {
+        let scale = Self.scale(for: image)
+        if CornerStyle.current.action(for: .area) == .round,
+           let rounded = CornerShaping.rounded(image, radius: CornerShaping.roundedRadius(scale: scale)) {
+            self.image = rounded
+        } else {
+            self.image = image
+        }
+    }
+
     /// 每点几像素：让画布宽度大约 420 点，线宽、字号在手机上看起来和 Mac 上截图时一样。
-    var scale: CGFloat { max(1, (CGFloat(image.width) / 420).rounded()) }
+    static func scale(for image: CGImage) -> CGFloat { max(1, (CGFloat(image.width) / 420).rounded()) }
+    var scale: CGFloat { Self.scale(for: image) }
+}
+
+extension CornerStyle {
+    static var current: CornerStyle {
+        get { CornerStyle(stored: UserDefaults.standard.string(forKey: "cornerStyle")) }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "cornerStyle") }
+    }
 }
 
 /// 编辑器状态：包一层共用的 CanvasController，把它的变化转成 SwiftUI 刷新。
