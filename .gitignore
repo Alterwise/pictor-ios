@@ -1,0 +1,8 @@
+.build/
+build/
+.swiftpm/
+DerivedData/
+.DS_Store
+
+# 个人设置（签名团队等在 Xcode 里各自选）
+xcuserdata/
