@@ -12,6 +12,8 @@ struct HomeView: View {
     @State private var message: String?
     @State private var showSettings = false
     @State private var loading = false
+    @State private var demoDone = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
@@ -77,6 +79,7 @@ struct HomeView: View {
             }
         }
         .onAppear(perform: openDemoIfAsked)
+        .onChange(of: scenePhase) { _, _ in openDemoIfAsked() }
     }
 
     private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
@@ -137,8 +140,9 @@ struct HomeView: View {
     /// 模拟器自测用：启动参数 -demo 直接打开示例图，-demo-stitch 拼三张示例截图。
     private func openDemoIfAsked() {
         let args = ProcessInfo.processInfo.arguments
-        guard args.contains("-demo") || args.contains("-demo-stitch") else { return }
-        // 等首页进了窗口再弹全屏，不然启动时直接弹会白屏。
+        guard args.contains("-demo") || args.contains("-demo-stitch"), !demoDone, scenePhase == .active else { return }
+        demoDone = true
+        // 等 App 进了前台、首页进了窗口再弹全屏，不然冷启动时弹了会白屏或弹不出来。
         Task {
             try? await Task.sleep(for: .milliseconds(600))
             if args.contains("-demo"), editing == nil, let image = SampleImages.chat() {
