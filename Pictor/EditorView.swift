@@ -45,16 +45,20 @@ struct EditorView: View {
         ToolbarItem(placement: .topBarLeading) {
             Button { dismiss() } label: { Image(systemName: "xmark") }
                 .accessibilityLabel(t("关闭", "Close"))
+                .keyboardShortcut(.escape, modifiers: [])
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }
                 .disabled(!model.controller.document.canUndo)
+                .keyboardShortcut("z", modifiers: .command)
             Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }
                 .disabled(!model.controller.document.canRedo)
+                .keyboardShortcut("z", modifiers: [.command, .shift])
             Button { if let image = model.export() { shareURL = Output.temporaryFile(image) } } label: {
                 Image(systemName: "square.and.arrow.up")
             }
             Button { Task { await model.finish() } } label: { Text(t("完成", "Done")).bold() }
+                .keyboardShortcut(.return, modifiers: [])
         }
     }
 
@@ -130,6 +134,8 @@ struct EditorView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+        // iPad 外接键盘：和 Mac 截图工具条一样按字母切工具（R 方框、A 箭头、M 马赛克……），V 切回「选择」。
+        .keyboardShortcut(KeyEquivalent(tool?.letter ?? "v"), modifiers: [])
     }
 
     private var actionBar: some View {
@@ -143,6 +149,7 @@ struct EditorView: View {
             }
             if model.controller.selectedID != nil {
                 actionButton("trash", t("删除", "Delete")) { model.deleteSelected() }
+                    .keyboardShortcut(.delete, modifiers: [])
             }
         }
         .padding(.horizontal, 10).padding(.bottom, 6)
