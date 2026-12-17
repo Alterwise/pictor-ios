@@ -9,12 +9,14 @@ enum Screen: Identifiable {
     case editor(EditTarget)
     case stitch([CGImage])
     case compare(CompareJob)
+    case video(URL)
 
     var id: String {
         switch self {
         case let .editor(target): return "editor-\(target.id)"
         case .stitch: return "stitch"
         case .compare: return "compare"
+        case let .video(url): return "video-\(url.lastPathComponent)"
         }
     }
 }
@@ -26,6 +28,7 @@ struct HomeView: View {
     @State private var pick: PhotosPickerItem?
     @State private var stitchPicks: [PhotosPickerItem] = []
     @State private var comparePicks: [PhotosPickerItem] = []
+    @State private var videoPick: PhotosPickerItem?
     @State private var sharedPair: [CGImage] = []
     @State private var message: String?
     @State private var showSettings = false
@@ -67,6 +70,10 @@ struct HomeView: View {
                         row("square.split.2x1", t("对比两张图", "Compare two images"),
                             t("并排、叠加调透明度、不同的地方标红", "Side by side, overlay, or differences in red"))
                     }
+                    PhotosPicker(selection: $videoPick, matching: .videos) {
+                        row("film", t("录屏转 GIF", "Video to GIF"),
+                            t("选一段录屏，剪掉头尾，转成 GIF 或另存一段视频", "Trim a screen recording, then make a GIF or save the clip"))
+                    }
                     NavigationLink(value: HomeRoute.history) {
                         row("clock.arrow.circlepath", t("历史", "History"), t("完成、分享过的图都在这里，能按图里的文字搜", "Everything you finished or shared, searchable by text"))
                     }
@@ -93,6 +100,7 @@ struct HomeView: View {
             case let .editor(target): EditorView(target: target)
             case let .stitch(images): StitchView(images: images) { open(.editor(EditTarget(image: $0))) }
             case let .compare(job): CompareView(job: job)
+            case let .video(url): VideoToolView(url: url)
             }
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
@@ -122,6 +130,16 @@ struct HomeView: View {
             Task {
                 let images = await loadAll(items)
                 if images.count == 2 { open(.compare(CompareJob(a: images[0], b: images[1]))) } else { message = t("要选两张", "Pick two images") }
+            }
+        }
+        .onChange(of: videoPick) { _, item in
+            guard let item else { return }
+            videoPick = nil
+            Task {
+                loading = true
+                let movie = try? await item.loadTransferable(type: PickedMovie.self)
+                loading = false
+                if let movie { open(.video(movie.url)) } else { message = t("读不出这段视频", "Couldn't read that video") }
             }
         }
         .onAppear(perform: openDemoIfAsked)
@@ -249,11 +267,19 @@ struct HomeView: View {
         }
     }
 
-    /// 分享扩展放进收件箱的图：一张直接标注，两张问拼长图还是对比，更多张拼长图。
+    /// 分享扩展放进收件箱的东西：录屏去转 GIF；图一张直接标注，两张问拼长图还是对比，更多张拼长图。
     private func takeInbox() {
         let inbox = AppGroup.inbox
         let files = inbox.latest()
         guard !files.isEmpty else { return }
+        if let movie = files.first(where: { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .movie) == true }) {
+            // 收件箱马上要清掉，先拷到临时文件夹。
+            let copy = FileManager.default.temporaryDirectory.appendingPathComponent("pictor-\(UUID().uuidString).\(movie.pathExtension)")
+            let copied = (try? FileManager.default.copyItem(at: movie, to: copy)) != nil
+            inbox.clear(files)
+            if copied { open(.video(copy)) } else { message = t("读不出这段视频", "Couldn't read that video") }
+            return
+        }
         let images = files.compactMap { url -> CGImage? in
             guard let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { return nil }
             return Output.upright(image)
@@ -268,10 +294,10 @@ struct HomeView: View {
     }
 
     /// 模拟器自测用：启动参数 -demo 打开示例图，-demo-stitch 拼三张示例截图，-demo-compare 对比两张示例图，
-    /// -demo-history 打开历史。
+    /// -demo-history 打开历史，-demo-gif 拿一段示例录屏转 GIF。
     private func openDemoIfAsked() {
         let args = ProcessInfo.processInfo.arguments
-        let demos = ["-demo", "-demo-stitch", "-demo-compare", "-demo-history"]
+        let demos = ["-demo", "-demo-stitch", "-demo-compare", "-demo-history", "-demo-gif"]
         guard demos.contains(where: args.contains), !demoDone, scenePhase == .active else { return }
         demoDone = true
         // 等 App 进了前台、首页进了窗口再弹全屏，不然冷启动时弹了会白屏或弹不出来。
@@ -283,6 +309,8 @@ struct HomeView: View {
                 open(.stitch(SampleImages.scrollFrames()))
             } else if args.contains("-demo-compare"), let (a, b) = SampleImages.comparePair() {
                 open(.compare(CompareJob(a: a, b: b)))
+            } else if args.contains("-demo-gif"), let url = await SampleImages.recording() {
+                open(.video(url))
             } else if args.contains("-demo-history") {
                 path = [.history]
             }

@@ -1,4 +1,5 @@
 import ImageIO
+import PictorCore
 import SwiftUI
 import Photos
 import UIKit
@@ -31,14 +32,27 @@ enum Output {
         } catch { return false }
     }
 
-    /// 分享用的临时文件，文件名照 Mac 版：「Pictor 2026-12-16 21.30.12.png」。
+    /// 文件名照 Mac 版：「Pictor 2026-12-16 21.30.12.png」。
+    static func fileName(ext: String) -> String {
+        FileNamer.name(for: Date(), extension: ext, existing: [])
+    }
+
+    /// 分享用的临时文件。
     static func temporaryFile(_ data: Data) -> URL? {
-        let format = ExportFormat.current
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Pictor \(formatter.string(from: Date())).\(format.rawValue)")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName(ext: ExportFormat.current.rawValue))
         return (try? data.write(to: url)) != nil ? url : nil
+    }
+
+    /// 视频存进相册。
+    static func saveVideoToPhotos(_ url: URL) async -> Bool {
+        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard status == .authorized || status == .limited else { return false }
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: url, options: nil)
+            }
+            return true
+        } catch { return false }
     }
 
     /// UIImage 转成方向已摆正的 CGImage（相册里的图可能带旋转信息）。

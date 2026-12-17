@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreImage.CIFilterBuiltins
 import UIKit
 
@@ -27,6 +28,53 @@ enum SampleImages {
                 UIImage(cgImage: qr).draw(in: CGRect(x: size.width - 16 - 150, y: y, width: 150, height: 150))
             }
         }.cgImage
+    }
+
+    /// 一段 4 秒的示例录屏（竖屏，一个圆点从上往下走，右上角是秒数），拿来试转 GIF、剪头尾。
+    static func recording() async -> URL? {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pictor-demo-recording.mp4")
+        try? FileManager.default.removeItem(at: url)
+        let width = 390, height = 844, fps: Int32 = 30, frames = 120
+        guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mp4) else { return nil }
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height,
+        ])
+        writer.add(input)
+        guard writer.startWriting() else { return nil }
+        writer.startSession(atSourceTime: .zero)
+        for i in 0..<frames {
+            while !input.isReadyForMoreMediaData { try? await Task.sleep(for: .milliseconds(5)) }
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { context in
+                UIColor(white: 0.96, alpha: 1).setFill()
+                context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+                let y = 120 + CGFloat(i) / CGFloat(frames) * CGFloat(height - 240)
+                UIColor.systemBlue.setFill()
+                UIBezierPath(ovalIn: CGRect(x: CGFloat(width) / 2 - 40, y: y - 40, width: 80, height: 80)).fill()
+                (String(format: "%.1f s", Double(i) / Double(fps)) as NSString).draw(at: CGPoint(x: 24, y: 40), withAttributes: [
+                    .font: UIFont.monospacedDigitSystemFont(ofSize: 28, weight: .bold), .foregroundColor: UIColor.black])
+            }
+            guard let cg = image.cgImage, let pool = adaptor.pixelBufferPool else { return nil }
+            var buffer: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer)
+            guard let pixels = buffer else { return nil }
+            CVPixelBufferLockBaseAddress(pixels, [])
+            if let ctx = CGContext(data: CVPixelBufferGetBaseAddress(pixels), width: width, height: height, bitsPerComponent: 8,
+                                   bytesPerRow: CVPixelBufferGetBytesPerRow(pixels), space: CGColorSpaceCreateDeviceRGB(),
+                                   bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) {
+                ctx.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            }
+            CVPixelBufferUnlockBaseAddress(pixels, [])
+            adaptor.append(pixels, withPresentationTime: CMTime(value: CMTimeValue(i), timescale: fps))
+        }
+        input.markAsFinished()
+        await writer.finishWriting()
+        return writer.status == .completed ? url : nil
     }
 
     /// 对比用的两张：同一张聊天截图，第二张多画了一个红框、改了标题栏的颜色。

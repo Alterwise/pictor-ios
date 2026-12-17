@@ -41,9 +41,20 @@ final class ShareViewController: UIViewController {
                    "Pictor's shared folder isn't available (App Group not signed). Open Pictor and choose the image there."))
             return
         }
-        let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? [])
-            .flatMap { $0.attachments ?? [] }
-            .filter { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }
+        let attachments = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
+        let inbox = SharedInbox(folder: folder.appendingPathComponent("Inbox", isDirectory: true))
+        // 录屏：直接拷文件（可能很大），App 里去转 GIF。
+        if let movie = attachments.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.movie.identifier) }) {
+            do {
+                try await Self.copyMovie(movie, into: inbox)
+            } catch {
+                show(t("没放进去：\(error.localizedDescription)", "Couldn't hand it over: \(error.localizedDescription)"))
+                return
+            }
+            if await openPictor() { finish() } else { show(t("已经交给 Pictor，打开 Pictor 就能接着转 GIF。", "Handed over. Open Pictor to make the GIF.")) }
+            return
+        }
+        let providers = attachments.filter { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }
         var files: [(data: Data, ext: String)] = []
         for provider in providers.prefix(12) {
             if let file = await Self.load(provider) { files.append(file) }
@@ -53,7 +64,7 @@ final class ShareViewController: UIViewController {
             return
         }
         do {
-            try SharedInbox(folder: folder.appendingPathComponent("Inbox", isDirectory: true)).put(files)
+            try inbox.put(files)
         } catch {
             show(t("没放进去：\(error.localizedDescription)", "Couldn't hand it over: \(error.localizedDescription)"))
             return
@@ -62,6 +73,21 @@ final class ShareViewController: UIViewController {
             finish()
         } else {
             show(t("已经交给 Pictor，打开 Pictor 就能接着标注。", "Handed over. Open Pictor to keep editing."))
+        }
+    }
+
+    /// 系统给的视频文件只在回调里有效，在回调里拷进收件箱。
+    private static func copyMovie(_ provider: NSItemProvider, into inbox: SharedInbox) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            _ = provider.loadFileRepresentation(forTypeIdentifier: UTType.movie.identifier) { url, error in
+                guard let url else { return continuation.resume(throwing: error ?? CocoaError(.fileReadUnknown)) }
+                do {
+                    try inbox.put(copying: [url])
+                    continuation.resume()
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
         }
     }
 
