@@ -192,6 +192,12 @@ public final class CanvasController {
         return true
     }
 
+    public func deselect() {
+        guard selectedID != nil else { return }
+        selectedID = nil
+        onChange?()
+    }
+
     public func deleteSelected() {
         guard let selectedID else { return }
         model.document.remove(selectedID)

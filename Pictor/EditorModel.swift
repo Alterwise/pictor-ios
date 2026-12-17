@@ -39,6 +39,9 @@ final class EditorModel: ObservableObject {
     @Published var textDraft = ""
     @Published var toast: String?
     @Published var busy = false
+    /// 取色模式（按住出放大镜，松手复制颜色）；不在取色时是 nil。
+    @Published private(set) var eyedropper: Eyedropper?
+    @Published private(set) var pickedColor: RGB8?
 
     init(target: EditTarget) {
         controller = CanvasController(model: CanvasModel(baseImage: target.image, scale: target.scale),
@@ -58,7 +61,27 @@ final class EditorModel: ObservableObject {
 
     var tool: AnnotationTool? {
         get { controller.tool }
-        set { controller.tool = newValue; revision += 1 }
+        set { eyedropper = nil; controller.tool = newValue; revision += 1 }
+    }
+
+    /// 打开、关上取色。颜色从这一刻的画面里取。
+    func toggleEyedropper() {
+        if eyedropper != nil {
+            eyedropper = nil
+        } else if let image = export() {
+            controller.deselect()
+            eyedropper = Eyedropper(image: image, scale: controller.model.scale)
+            show(t("按住图上任意一点，松手复制颜色", "Touch and hold anywhere, lift to copy the color"))
+        }
+        revision += 1
+    }
+
+    /// 取到一个颜色：按设置的格式复制，留在取色模式里可以接着取。
+    func picked(_ color: RGB8) {
+        pickedColor = color
+        let text = ColorFormat.current.string(color)
+        UIPasteboard.general.string = text
+        show(t("已复制 \(text)", "Copied \(text)"))
     }
 
     var style: AnnotationStyle {

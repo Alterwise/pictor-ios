@@ -7,6 +7,10 @@ import UIKit
 /// 双指缩放和平移。
 final class CanvasUIView: UIView, UIGestureRecognizerDelegate {
     let controller: CanvasController
+    /// 取色模式：手指按下去不画标注，改成取色。
+    var eyedropper: Eyedropper?
+    var onPick: ((RGB8) -> Void)?
+    private var finger: CGPoint?
 
     /// 在「刚好铺满」的基础上放大几倍，和放大后挪了多少（视图里的点）。
     private var zoom: CGFloat = 1
@@ -156,6 +160,22 @@ final class CanvasUIView: UIView, UIGestureRecognizerDelegate {
         AnnotationRenderer.drawBase(controller.model, in: ctx)
         controller.draw(in: ctx)
         ctx.restoreGState()
+        if let eyedropper, let finger { eyedropper.drawLoupe(at: finger, in: bounds, ctx: ctx) }
+    }
+
+    /// 取色：手指在哪，放大镜就跟到哪。
+    private func pick(_ touch: UITouch?, ended: Bool) {
+        guard let eyedropper else { return }
+        if let touch {
+            finger = touch.location(in: self)
+            eyedropper.point = canvasPoint(finger!)
+        }
+        if ended {
+            if let color = eyedropper.color, touch != nil { onPick?(color) }
+            finger = nil
+            eyedropper.point = nil
+        }
+        setNeedsDisplay()
     }
 
     // MARK: - 手指
@@ -171,6 +191,10 @@ final class CanvasUIView: UIView, UIGestureRecognizerDelegate {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
+        if eyedropper != nil {
+            if fingers(event) == 1 { pick(touch, ended: false) } else { pick(nil, ended: true) }
+            return
+        }
         if case .idle = stroke, fingers(event) == 1 {
             stroke = .pending(touch.location(in: self), taps: touch.tapCount)
             return
@@ -182,6 +206,10 @@ final class CanvasUIView: UIView, UIGestureRecognizerDelegate {
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
+        if eyedropper != nil {
+            if finger != nil, fingers(event) == 1 { pick(touch, ended: false) }
+            return
+        }
         if case let .pending(start, taps) = stroke {
             let p = touch.location(in: self)
             guard hypot(p.x - start.x, p.y - start.y) > 2 else { return }
@@ -200,6 +228,10 @@ final class CanvasUIView: UIView, UIGestureRecognizerDelegate {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if eyedropper != nil {
+            if finger != nil { pick(touches.first, ended: true) }
+            return
+        }
         if let touch = touches.first {
             if case let .pending(start, taps) = stroke { begin(at: start, taps: taps) }
             if case .drawing = stroke { controller.mouseUp(at: canvasPoint(touch.location(in: self)), shift: false) }
@@ -210,6 +242,10 @@ final class CanvasUIView: UIView, UIGestureRecognizerDelegate {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if eyedropper != nil {
+            pick(nil, ended: true)
+            return
+        }
         if case .drawing = stroke { _ = controller.cancelInteraction() }
         stroke = fingers(event) > 0 ? .ignored : .idle
         setNeedsDisplay()
@@ -219,7 +255,13 @@ final class CanvasUIView: UIView, UIGestureRecognizerDelegate {
 struct CanvasView: UIViewRepresentable {
     let controller: CanvasController
     let revision: Int
+    var eyedropper: Eyedropper?
+    var onPick: ((RGB8) -> Void)?
 
     func makeUIView(context: Context) -> CanvasUIView { CanvasUIView(controller: controller) }
-    func updateUIView(_ view: CanvasUIView, context: Context) { view.refresh() }
+    func updateUIView(_ view: CanvasUIView, context: Context) {
+        view.eyedropper = eyedropper
+        view.onPick = onPick
+        view.refresh()
+    }
 }

@@ -179,6 +179,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var format = ExportFormat.current
     @State private var corners = CornerStyle.current
+    @State private var colorFormat = ColorFormat.current
 
     var body: some View {
         NavigationStack {
@@ -190,6 +191,14 @@ struct SettingsView: View {
                     .onChange(of: format) { _, value in ExportFormat.current = value }
                 } footer: {
                     Text(t("存相册、分享时用这个格式；JPG 和 HEIC 质量 90%。", "Used when saving and sharing; JPG and HEIC at 90% quality."))
+                }
+                Section {
+                    Picker(t("取色格式", "Color format"), selection: $colorFormat) {
+                        ForEach(ColorFormat.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .onChange(of: colorFormat) { _, value in ColorFormat.current = value }
+                } footer: {
+                    Text(t("编辑器里的「取色」松手时复制这种格式。", "What the eyedropper copies when you lift your finger."))
                 }
                 Section {
                     Picker(t("截图边角", "Screenshot corners"), selection: $corners) {

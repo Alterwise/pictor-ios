@@ -17,7 +17,8 @@ struct EditorView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                CanvasView(controller: model.controller, revision: model.revision)
+                CanvasView(controller: model.controller, revision: model.revision, eyedropper: model.eyedropper,
+                           onPick: { model.picked($0) })
                     .background(Color(.secondarySystemBackground))
                     .overlay(alignment: .top) { toastView }
                     .overlay { if model.busy { ProgressView().controlSize(.large) } }
@@ -79,7 +80,9 @@ struct EditorView: View {
     @ViewBuilder private var styleBar: some View {
         let tool = model.controller.styleTool
         HStack(spacing: 10) {
-            if tool == .mosaic || tool == .blur {
+            if model.eyedropper != nil {
+                eyedropperBar
+            } else if tool == .mosaic || tool == .blur {
                 Picker("", selection: Binding(get: { model.controller.brushMode },
                                               set: { model.controller.brushMode = $0 })) {
                     Text(t("拖框", "Box")).tag(false)
@@ -97,7 +100,7 @@ struct EditorView: View {
                     Text(t("矩形", "Box")).tag(true)
                 }.pickerStyle(.segmented).frame(width: 130)
             }
-            if tool?.usesColor ?? true {
+            if model.eyedropper == nil, tool?.usesColor ?? true {
                 ForEach(Array(RGBA.presets.enumerated()), id: \.offset) { _, color in
                     let selected = model.style.color == color
                     Circle().fill(Color(red: color.r, green: color.g, blue: color.b))
@@ -106,7 +109,9 @@ struct EditorView: View {
                         .onTapGesture { var s = model.style; s.color = color; model.style = s }
                 }
             }
-            if let tool, [.text, .counter].contains(tool) {
+            if model.eyedropper != nil {
+                EmptyView()
+            } else if let tool, [.text, .counter].contains(tool) {
                 styleSlider(\.fontSize, in: 10...48, label: t("字号", "Font size"))
             } else if let tool, ![.spotlight, .crop, .magnifier, .measure].contains(tool) {
                 styleSlider(\.lineWidth, in: [.mosaic, .blur, .highlighter].contains(tool) ? 6...48 : 1...12,
@@ -116,6 +121,23 @@ struct EditorView: View {
             }
         }
         .padding(.horizontal, 14).frame(height: 44)
+    }
+
+    /// 取色时的样式栏：复制哪种格式、刚取到的颜色。
+    @ViewBuilder private var eyedropperBar: some View {
+        Picker("", selection: Binding(get: { ColorFormat.current }, set: { ColorFormat.current = $0; model.objectWillChange.send() })) {
+            ForEach(ColorFormat.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented).frame(width: 170)
+        if let color = model.pickedColor {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color(red: Double(color.r) / 255, green: Double(color.g) / 255, blue: Double(color.b) / 255))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.2)))
+                .frame(width: 26, height: 26)
+            Text(ColorFormat.current.string(color)).font(.caption.monospaced()).lineLimit(1).minimumScaleFactor(0.6)
+                .textSelection(.enabled)
+        }
+        Spacer(minLength: 0)
     }
 
     /// 拖滑块：一次拖动只算一步撤销。
@@ -140,7 +162,7 @@ struct EditorView: View {
     }
 
     private func toolButton(_ tool: AnnotationTool?, symbol: String, title: String) -> some View {
-        let selected = model.tool == tool
+        let selected = model.eyedropper == nil && model.tool == tool
         return Button { model.tool = tool } label: {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 18))
@@ -165,6 +187,8 @@ struct EditorView: View {
                 if let image = model.export() { recognizeImage = IdentifiedImage(image: image) }
             }
             actionButton("eye.slash", t("自动打码", "Redact")) { Task { await model.autoRedact() } }
+            actionButton("eyedropper", t("取色", "Color"), selected: model.eyedropper != nil) { model.toggleEyedropper() }
+                .keyboardShortcut("c", modifiers: [])
             actionButton("sparkles", t("美化", "Beautify")) {
                 if let image = model.export() { beautifyImage = IdentifiedImage(image: image) }
             }
@@ -175,7 +199,7 @@ struct EditorView: View {
         .padding(.horizontal, 12).padding(.bottom, 6)
     }
 
-    private func actionButton(_ symbol: String, _ title: String, role: ButtonRole? = nil,
+    private func actionButton(_ symbol: String, _ title: String, role: ButtonRole? = nil, selected: Bool = false,
                               action: @escaping () -> Void) -> some View {
         Button(role: role, action: action) {
             VStack(spacing: 3) {
@@ -184,7 +208,9 @@ struct EditorView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 40)
         }
+        .tint(selected ? Color.white : nil)
         .buttonStyle(.bordered)
+        .background(selected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 14))
         .buttonBorderShape(.roundedRectangle(radius: 14))
     }
 }
