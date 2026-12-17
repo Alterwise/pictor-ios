@@ -137,10 +137,15 @@ struct HomeView: View {
     /// 模拟器自测用：启动参数 -demo 直接打开示例图，-demo-stitch 拼三张示例截图。
     private func openDemoIfAsked() {
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("-demo"), editing == nil, let image = SampleImages.chat() {
-            editing = EditTarget(image: image)
-        } else if args.contains("-demo-stitch"), stitching == nil {
-            stitching = StitchJob(images: SampleImages.scrollFrames())
+        guard args.contains("-demo") || args.contains("-demo-stitch") else { return }
+        // 等首页进了窗口再弹全屏，不然启动时直接弹会白屏。
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            if args.contains("-demo"), editing == nil, let image = SampleImages.chat() {
+                editing = EditTarget(image: image)
+            } else if args.contains("-demo-stitch"), stitching == nil {
+                stitching = StitchJob(images: SampleImages.scrollFrames())
+            }
         }
     }
 }
