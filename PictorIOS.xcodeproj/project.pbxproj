@@ -11,6 +11,8 @@
 		AA0000000000000000000102 /* PictorRender in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000202 /* PictorRender */; };
 		AA0000000000000000000103 /* PictorCore in Frameworks (Share) */ = {isa = PBXBuildFile; productRef = AA0000000000000000000203 /* PictorCore */; };
 		AA0000000000000000000104 /* PictorShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000302 /* PictorShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA0000000000000000000105 /* PictorCore in Frameworks (Widget) */ = {isa = PBXBuildFile; productRef = AA0000000000000000000204 /* PictorCore */; };
+		AA0000000000000000000106 /* PictorWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000303 /* PictorWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -20,6 +22,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = AA0000000000000000000702;
 			remoteInfo = PictorShare;
+		};
+		AA0000000000000000000C02 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000703;
+			remoteInfo = PictorWidget;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -31,6 +40,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				AA0000000000000000000104 /* PictorShare.appex in Embed Foundation Extensions */,
+				AA0000000000000000000106 /* PictorWidget.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -42,6 +52,9 @@
 		AA0000000000000000000302 /* PictorShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PictorShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000313 /* Share-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Share-Info.plist"; sourceTree = "<group>"; };
 		AA0000000000000000000314 /* Share.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Share.entitlements; sourceTree = "<group>"; };
+		AA0000000000000000000303 /* PictorWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PictorWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000315 /* Widget-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widget-Info.plist"; sourceTree = "<group>"; };
+		AA0000000000000000000316 /* Widget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widget.entitlements; sourceTree = "<group>"; };
 		AA0000000000000000000311 /* Pictor-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Pictor-Info.plist"; sourceTree = "<group>"; };
 		AA0000000000000000000312 /* Pictor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Pictor.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -49,6 +62,7 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		AA0000000000000000000401 /* Pictor */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Pictor; sourceTree = "<group>"; };
 		AA0000000000000000000402 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+		AA0000000000000000000404 /* Widget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Widget; sourceTree = "<group>"; };
 		AA0000000000000000000403 /* Share */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Share; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
@@ -70,6 +84,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000503 /* Frameworks (Widget) */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000105 /* PictorCore in Frameworks (Widget) */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -79,6 +101,7 @@
 				AA0000000000000000000401 /* Pictor */,
 				AA0000000000000000000402 /* Shared */,
 				AA0000000000000000000403 /* Share */,
+				AA0000000000000000000404 /* Widget */,
 				AA0000000000000000000603 /* Config */,
 				AA0000000000000000000602 /* Products */,
 			);
@@ -89,6 +112,7 @@
 			children = (
 				AA0000000000000000000301 /* PictorIOS.app */,
 				AA0000000000000000000302 /* PictorShare.appex */,
+				AA0000000000000000000303 /* PictorWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -100,6 +124,8 @@
 				AA0000000000000000000312 /* Pictor.entitlements */,
 				AA0000000000000000000313 /* Share-Info.plist */,
 				AA0000000000000000000314 /* Share.entitlements */,
+				AA0000000000000000000315 /* Widget-Info.plist */,
+				AA0000000000000000000316 /* Widget.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -120,6 +146,7 @@
 			);
 			dependencies = (
 				AA0000000000000000000D01 /* PBXTargetDependency */,
+				AA0000000000000000000D02 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AA0000000000000000000401 /* Pictor */,
@@ -157,6 +184,29 @@
 			productReference = AA0000000000000000000302 /* PictorShare.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		AA0000000000000000000703 /* PictorWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000904 /* Build configuration list for PBXNativeTarget "PictorWidget" */;
+			buildPhases = (
+				AA0000000000000000000806 /* Sources (Widget) */,
+				AA0000000000000000000503 /* Frameworks (Widget) */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AA0000000000000000000404 /* Widget */,
+				AA0000000000000000000402 /* Shared */,
+			);
+			name = PictorWidget;
+			packageProductDependencies = (
+				AA0000000000000000000204 /* PictorCore */,
+			);
+			productName = PictorWidget;
+			productReference = AA0000000000000000000303 /* PictorWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -192,6 +242,7 @@
 			targets = (
 				AA0000000000000000000701 /* PictorIOS */,
 				AA0000000000000000000702 /* PictorShare */,
+				AA0000000000000000000703 /* PictorWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -221,6 +272,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000806 /* Sources (Widget) */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -228,6 +286,11 @@
 			isa = PBXTargetDependency;
 			target = AA0000000000000000000702 /* PictorShare */;
 			targetProxy = AA0000000000000000000C01 /* PBXContainerItemProxy */;
+		};
+		AA0000000000000000000D02 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000703 /* PictorWidget */;
+			targetProxy = AA0000000000000000000C02 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -393,6 +456,58 @@
 			};
 			name = Release;
 		};
+		AA0000000000000000000B07 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Pictor;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PICTOR_BUNDLE_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000B08 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Pictor;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PICTOR_BUNDLE_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -423,6 +538,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		AA0000000000000000000904 /* Build configuration list for PBXNativeTarget "PictorWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000B07 /* Debug */,
+				AA0000000000000000000B08 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -444,6 +568,11 @@
 			productName = PictorRender;
 		};
 		AA0000000000000000000203 /* PictorCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0000000000000000000A01 /* XCLocalSwiftPackageReference "PictorKit" */;
+			productName = PictorCore;
+		};
+		AA0000000000000000000204 /* PictorCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = AA0000000000000000000A01 /* XCLocalSwiftPackageReference "PictorKit" */;
 			productName = PictorCore;
