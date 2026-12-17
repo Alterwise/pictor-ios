@@ -156,6 +156,7 @@ struct BeautifyView: View {
     @State private var output: CGImage?
     @State private var shareURL: URL?
     @State private var toast: String?
+    @State private var historyName: String?
 
     private var options: BeautifyOptions {
         BeautifyOptions(background: BeautifyBackground(rawValue: background) ?? .indigo, padding: padding,
@@ -215,7 +216,7 @@ struct BeautifyView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(t("关闭", "Close")) { dismiss() } }
                 ToolbarItemGroup(placement: .confirmationAction) {
-                    Button { if let output { shareURL = Output.temporaryFile(output) } } label: {
+                    Button { shareURL = deliver().flatMap { Output.temporaryFile($0.data) } } label: {
                         Image(systemName: "square.and.arrow.up")
                     }
                     Button(t("存相册", "Save")) { save() }.bold()
@@ -234,11 +235,18 @@ struct BeautifyView: View {
                               startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
+    /// 编码并记进历史；同一次美化反复存只留最后一份。
+    private func deliver() -> (image: CGImage, data: Data)? {
+        guard let output, let data = Output.encode(output) else { return nil }
+        historyName = HistoryStore.shared.record(output, data: data, replacing: historyName) ?? historyName
+        return (output, data)
+    }
+
     private func save() {
-        guard let output else { return }
-        Output.copy(output)
+        guard let (image, data) = deliver() else { return }
+        Output.copy(image)
         Task {
-            let saved = await Output.saveToPhotos(output)
+            let saved = await Output.saveToPhotos(data)
             toast = saved ? t("已存入相册，并已复制", "Saved to Photos and copied") : t("已复制（没存相册）", "Copied (not saved)")
         }
     }

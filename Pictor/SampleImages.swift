@@ -29,6 +29,23 @@ enum SampleImages {
         }.cgImage
     }
 
+    /// 对比用的两张：同一张聊天截图，第二张多画了一个红框、改了标题栏的颜色。
+    static func comparePair() -> (CGImage, CGImage)? {
+        guard let a = chat() else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let b = UIGraphicsImageRenderer(size: CGSize(width: a.width, height: a.height), format: format).image { context in
+            UIImage(cgImage: a).draw(in: CGRect(x: 0, y: 0, width: a.width, height: a.height))
+            UIColor.systemRed.setStroke()
+            let box = UIBezierPath(rect: CGRect(x: 60, y: 1000, width: 500, height: 260))
+            box.lineWidth = 12
+            box.stroke()
+            UIColor(red: 0.9, green: 0.95, blue: 1, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: a.width, height: 120))
+        }.cgImage
+        return b.map { (a, $0) }
+    }
+
     /// 一篇长文章切成三张有重叠的截图，顶上状态栏和标题栏、底下标签栏每张都一样，拿来试拼长图。
     static func scrollFrames() -> [CGImage] {
         let format = UIGraphicsImageRendererFormat()

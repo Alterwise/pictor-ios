@@ -9,6 +9,7 @@ struct EditorView: View {
     @State private var shareURL: URL?
     @State private var recognizeImage: IdentifiedImage?
     @State private var beautifyImage: IdentifiedImage?
+    @State private var confirmClose = false
 
     init(target: EditTarget) {
         _model = StateObject(wrappedValue: EditorModel(target: target))
@@ -40,13 +41,18 @@ struct EditorView: View {
         .sheet(item: Binding(get: { shareURL.map(IdentifiedURL.init) }, set: { shareURL = $0?.url })) { item in
             ShareSheet(items: [item.url])
         }
+        .confirmationDialog(t("标注还没保存", "Your annotations aren't saved"), isPresented: $confirmClose, titleVisibility: .visible) {
+            Button(t("完成并关闭", "Save and close")) { Task { await model.finish(); dismiss() } }
+            Button(t("丢掉标注", "Discard"), role: .destructive) { dismiss() }
+            Button(t("接着改", "Keep editing"), role: .cancel) {}
+        }
         .sheet(item: $recognizeImage) { item in RecognizeView(image: item.image) }
         .sheet(item: $beautifyImage) { item in BeautifyView(image: item.image, scale: model.controller.model.scale) }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            Button { dismiss() } label: { Image(systemName: "xmark") }
+            Button { if model.hasUnsavedEdits { confirmClose = true } else { dismiss() } } label: { Image(systemName: "xmark") }
                 .accessibilityLabel(t("关闭", "Close"))
                 .keyboardShortcut(.escape, modifiers: [])
         }
@@ -59,7 +65,7 @@ struct EditorView: View {
                 .accessibilityLabel(t("重做", "Redo"))
                 .disabled(!model.controller.document.canRedo)
                 .keyboardShortcut("z", modifiers: [.command, .shift])
-            Button { if let image = model.export() { shareURL = Output.temporaryFile(image) } } label: {
+            Button { shareURL = model.shareFile() } label: {
                 Image(systemName: "square.and.arrow.up")
             }
             .accessibilityLabel(t("分享", "Share"))

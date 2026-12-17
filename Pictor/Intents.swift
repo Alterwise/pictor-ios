@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import PictorCore
 
 /// 快捷指令把要做的事交给首页：打开最近一张截图，或者打开传进来的图。
 @MainActor
@@ -8,6 +9,8 @@ final class IntentRouter: ObservableObject {
     enum Request: Equatable {
         case latestScreenshot
         case image(Data)
+        /// 小组件、分享扩展发来的 pictor:// 链接。
+        case link(PictorLink)
     }
     @Published var request: Request?
 }

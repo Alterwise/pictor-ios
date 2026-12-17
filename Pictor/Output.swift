@@ -20,9 +20,9 @@ enum Output {
     }
 
     /// 存进相册（只要「添加照片」权限）。
-    static func saveToPhotos(_ image: CGImage) async -> Bool {
+    static func saveToPhotos(_ data: Data) async -> Bool {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited, let data = encode(image) else { return false }
+        guard status == .authorized || status == .limited else { return false }
         do {
             try await PHPhotoLibrary.shared().performChanges {
                 PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
@@ -32,9 +32,8 @@ enum Output {
     }
 
     /// 分享用的临时文件，文件名照 Mac 版：「Pictor 2026-12-16 21.30.12.png」。
-    static func temporaryFile(_ image: CGImage) -> URL? {
+    static func temporaryFile(_ data: Data) -> URL? {
         let format = ExportFormat.current
-        guard let data = encode(image, format: format) else { return nil }
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
         let url = FileManager.default.temporaryDirectory

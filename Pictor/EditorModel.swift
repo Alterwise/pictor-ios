@@ -42,11 +42,18 @@ final class EditorModel: ObservableObject {
     /// 取色模式（按住出放大镜，松手复制颜色）；不在取色时是 nil。
     @Published private(set) var eyedropper: Eyedropper?
     @Published private(set) var pickedColor: RGB8?
+    /// 这次编辑在历史里留的那一份；再点「完成」就换掉它，不留两张。
+    private var historyName: String?
+    /// 上次完成、分享之后又改过没有：关编辑器时要不要提醒。
+    private var savedChange: Int?
+    /// 正开着的编辑器。别处要换成另一张图时（分享进来、点小组件），先把没保存的标注存进历史。
+    static weak var active: EditorModel?
 
     init(target: EditTarget) {
         controller = CanvasController(model: CanvasModel(baseImage: target.image, scale: target.scale),
                                       settings: StyleStore.shared)
         controller.tool = .arrow
+        Self.active = self
         let refresh: () -> Void = { [weak self] in self?.revision += 1 }
         controller.onChange = refresh
         controller.onSelectionChanged = refresh
@@ -133,11 +140,32 @@ final class EditorModel: ObservableObject {
         Task { try? await Task.sleep(for: .seconds(2)); if toast == message { toast = nil } }
     }
 
+    /// 有标注还没完成、没分享过。
+    var hasUnsavedEdits: Bool { controller.document.hasEdits && savedChange != controller.document.changeCount }
+
+    /// 导出并记进历史，返回编码好的数据。
+    private func deliver() -> (image: CGImage, data: Data)? {
+        guard let image = export(), let data = Output.encode(image) else { return nil }
+        historyName = HistoryStore.shared.record(image, data: data, replacing: historyName) ?? historyName
+        savedChange = controller.document.changeCount
+        return (image, data)
+    }
+
+    /// 编辑器要被别的图顶掉了：没保存的标注先存进历史，关了历史也存，免得白画。返回存了没有。
+    func stash() -> Bool {
+        guard hasUnsavedEdits, let image = export(), let data = Output.encode(image) else { return false }
+        savedChange = controller.document.changeCount
+        return HistoryStore.shared.record(image, data: data, replacing: historyName, force: true) != nil
+    }
+
+    /// 分享用的临时文件。
+    func shareFile() -> URL? { deliver().flatMap { Output.temporaryFile($0.data) } }
+
     /// 完成：存相册 + 复制。
     func finish() async {
-        guard let image = export() else { return }
+        guard let (image, data) = deliver() else { return }
         Output.copy(image)
-        let saved = await Output.saveToPhotos(image)
+        let saved = await Output.saveToPhotos(data)
         show(saved ? t("已存入相册，并已复制", "Saved to Photos and copied")
                    : t("已复制（没有相册权限，没存）", "Copied (no Photos access, not saved)"))
     }

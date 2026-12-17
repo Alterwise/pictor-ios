@@ -17,6 +17,8 @@ public struct AnnotationDocument: Sendable {
     private var redoStack: [State] = []
     /// 正在连续改样式（拖粗细滑块）的是哪个标注：这一串算一步撤销。
     private var styleRun: UUID?
+    /// 内容每变一次（含撤销、重做）加一：外面用它判断上次保存以后改过没有。
+    public private(set) var changeCount = 0
 
     public init(canvasSize: CGSize) {
         state = State(items: [], canvasSize: canvasSize, cropOrigin: .zero)
@@ -82,6 +84,7 @@ public struct AnnotationDocument: Sendable {
         guard let index = state.items.firstIndex(where: { $0.id == id }) else { return }
         if merging, styleRun == id {
             state.items[index].style = style
+            changeCount += 1
             return
         }
         change { $0.items[index].style = style }
@@ -127,6 +130,7 @@ public struct AnnotationDocument: Sendable {
     public mutating func undo() {
         guard let previous = undoStack.popLast() else { return }
         styleRun = nil
+        changeCount += 1
         redoStack.append(state)
         state = previous
     }
@@ -134,6 +138,7 @@ public struct AnnotationDocument: Sendable {
     public mutating func redo() {
         guard let next = redoStack.popLast() else { return }
         styleRun = nil
+        changeCount += 1
         undoStack.append(state)
         state = next
     }
@@ -142,6 +147,7 @@ public struct AnnotationDocument: Sendable {
         undoStack.append(state)
         redoStack.removeAll()
         styleRun = nil
+        changeCount += 1
         body(&state)
     }
 

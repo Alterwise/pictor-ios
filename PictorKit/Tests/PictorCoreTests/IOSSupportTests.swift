@@ -104,6 +104,18 @@ struct IOSSupportTests {
         #expect(history.files().map(\.path) == [recent])
     }
 
+    // MARK: - 链接
+
+    @Test func linksRoundTripAndRejectBadNames() {
+        let name = "Pictor 2026-12-17 10.00.00 (2).png"
+        for link in [PictorLink.latestScreenshot, .inbox, .library, .history(name)] {
+            #expect(PictorLink(link.url) == link)
+        }
+        for bad in ["pictor://history?name=../../x.png", "pictor://history?name=a/b.png", "pictor://nope", "https://latest"] {
+            #expect(PictorLink(URL(string: bad)!) == nil)
+        }
+    }
+
     // MARK: - 连续改样式
 
     @Test func draggingASliderIsOneUndoStep() {
@@ -122,5 +134,8 @@ struct IOSSupportTests {
         #expect(document.item(id)?.style.lineWidth == 3)
         document.undo()
         #expect(document.items.isEmpty)
+        let before = document.changeCount
+        document.redo()
+        #expect(document.changeCount == before + 1)
     }
 }
