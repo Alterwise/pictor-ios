@@ -15,6 +15,8 @@ public struct AnnotationDocument: Sendable {
     private let originalSize: CGSize
     private var undoStack: [State] = []
     private var redoStack: [State] = []
+    /// 正在连续改样式（拖粗细滑块）的是哪个标注：这一串算一步撤销。
+    private var styleRun: UUID?
 
     public init(canvasSize: CGSize) {
         state = State(items: [], canvasSize: canvasSize, cropOrigin: .zero)
@@ -75,10 +77,18 @@ public struct AnnotationDocument: Sendable {
         change { $0.items[index].shape = shape }
     }
 
-    public mutating func setStyle(_ id: UUID, style: AnnotationStyle) {
+    /// merging：拖滑块时一路传 true，同一个标注连续的改动只算一步撤销；松手时调 endStyleRun。
+    public mutating func setStyle(_ id: UUID, style: AnnotationStyle, merging: Bool = false) {
         guard let index = state.items.firstIndex(where: { $0.id == id }) else { return }
+        if merging, styleRun == id {
+            state.items[index].style = style
+            return
+        }
         change { $0.items[index].style = style }
+        if merging { styleRun = id }
     }
+
+    public mutating func endStyleRun() { styleRun = nil }
 
     public mutating func move(_ id: UUID, by delta: CGVector) {
         guard let index = state.items.firstIndex(where: { $0.id == id }) else { return }
@@ -116,12 +126,14 @@ public struct AnnotationDocument: Sendable {
 
     public mutating func undo() {
         guard let previous = undoStack.popLast() else { return }
+        styleRun = nil
         redoStack.append(state)
         state = previous
     }
 
     public mutating func redo() {
         guard let next = redoStack.popLast() else { return }
+        styleRun = nil
         undoStack.append(state)
         state = next
     }
@@ -129,6 +141,7 @@ public struct AnnotationDocument: Sendable {
     private mutating func change(_ body: (inout State) -> Void) {
         undoStack.append(state)
         redoStack.removeAll()
+        styleRun = nil
         body(&state)
     }
 

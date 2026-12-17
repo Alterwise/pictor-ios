@@ -28,6 +28,11 @@ public final class CanvasController {
     public var brushMode = false { didSet { onChange?() } }
     /// 测量量矩形（否则量直线）。
     public var measureRectMode = false { didSet { onChange?() } }
+    /// 抓控制点、点中标注的范围（画布里的点）。Mac 用鼠标，默认就够；手机上手指粗、画布又缩小显示，由外面按缩放调大。
+    public var handleReach: CGFloat = 7
+    public var hitSlop: CGFloat = 4
+    /// 选中框、控制点画多大（画布里 1 点的倍数）。画布缩小显示时由外面调大，看起来才是正常大小。
+    public var chromeScale: CGFloat = 1
     public private(set) var selectedID: UUID? { didSet { onSelectionChanged?() } }
 
     public var onChange: (() -> Void)?
@@ -70,15 +75,18 @@ public final class CanvasController {
         return tool
     }
 
-    public func applyStyle(_ style: AnnotationStyle) {
+    /// merging：拖滑块时传 true，一次拖动只算一步撤销；松手时调 endStyleRun。
+    public func applyStyle(_ style: AnnotationStyle, merging: Bool = false) {
         if let selectedID {
-            model.document.setStyle(selectedID, style: style)
+            model.document.setStyle(selectedID, style: style, merging: merging)
             if let tool = styleTool { settings.setStyle(style, for: tool) }
         } else if let tool {
             settings.setStyle(style, for: tool)
         }
         onChange?()
     }
+
+    public func endStyleRun() { model.document.endStyleRun() }
 
     // MARK: - 鼠标
 
@@ -94,7 +102,7 @@ public final class CanvasController {
         }
         // 没选工具时，点到哪个标注就选中哪个；选了工具时，只有点到同一种工具画的标注才选中（方便接着调），
         // 免得从别的标注边上开始画时把它拖走了。
-        let hit = model.document.hitTest(p, tolerance: tool == nil ? 4 : 1).flatMap { id -> UUID? in
+        let hit = model.document.hitTest(p, tolerance: tool == nil ? hitSlop : 1).flatMap { id -> UUID? in
             guard let tool else { return id }
             guard let item = model.document.item(id), Self.tool(for: item.shape) == tool,
                   !([.pen, .highlighter, .crop].contains(tool) || ([.mosaic, .blur].contains(tool) && brushMode)) else { return nil }
@@ -267,12 +275,13 @@ public final class CanvasController {
         ctx.saveGState()
         defer { ctx.restoreGState() }
         let accent = RColor.accent
+        let k = chromeScale
         switch Self.editKind(item.shape) {
         case let .rect(rect):
             ctx.setStrokeColor(accent.cgColor)
-            ctx.setLineWidth(1)
-            ctx.setLineDash(phase: 0, lengths: [4, 3])
-            ctx.stroke(rect.insetBy(dx: -3, dy: -3))
+            ctx.setLineWidth(k)
+            ctx.setLineDash(phase: 0, lengths: [4 * k, 3 * k])
+            ctx.stroke(rect.insetBy(dx: -3 * k, dy: -3 * k))
             ctx.setLineDash(phase: 0, lengths: [])
             for handle in SelectionHandle.allCases { drawKnob(Self.point(of: handle, in: rect), ctx: ctx) }
         case let .line(a, b):
@@ -280,19 +289,19 @@ public final class CanvasController {
             drawKnob(b, ctx: ctx)
         case let .box(rect):
             ctx.setStrokeColor(accent.cgColor)
-            ctx.setLineWidth(1)
-            ctx.setLineDash(phase: 0, lengths: [4, 3])
-            ctx.stroke(rect.insetBy(dx: -4, dy: -4))
+            ctx.setLineWidth(k)
+            ctx.setLineDash(phase: 0, lengths: [4 * k, 3 * k])
+            ctx.stroke(rect.insetBy(dx: -4 * k, dy: -4 * k))
         }
     }
 
     private func drawKnob(_ p: CGPoint, ctx: CGContext) {
-        let r: CGFloat = 4.5
+        let r = 4.5 * chromeScale
         let knob = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
         ctx.setFillColor(RColor.white.cgColor)
         ctx.fillEllipse(in: knob)
         ctx.setStrokeColor(RColor.accent.cgColor)
-        ctx.setLineWidth(1.5)
+        ctx.setLineWidth(1.5 * chromeScale)
         ctx.strokeEllipse(in: knob)
     }
 
@@ -349,16 +358,19 @@ public final class CanvasController {
     private enum Grab { case rect(SelectionHandle), endpoint(EndPoint) }
 
     private func handle(of item: Annotation, at p: CGPoint) -> Grab? {
-        let reach: CGFloat = 7
+        func distance(_ q: CGPoint) -> CGFloat { hypot(q.x - p.x, q.y - p.y) }
         switch Self.editKind(item.shape) {
         case let .rect(rect):
-            for handle in SelectionHandle.allCases {
-                let q = Self.point(of: handle, in: rect)
-                if hypot(q.x - p.x, q.y - p.y) <= reach { return .rect(handle) }
-            }
+            // 抓最近的那个。图形小的时候收窄范围，中间还留得出地方整体拖动。
+            let reach = max(7, min(handleReach, min(rect.width, rect.height) / 3))
+            let nearest = SelectionHandle.allCases
+                .map { ($0, distance(Self.point(of: $0, in: rect))) }
+                .min { $0.1 < $1.1 }
+            if let nearest, nearest.1 <= reach { return .rect(nearest.0) }
         case let .line(a, b):
-            if hypot(a.x - p.x, a.y - p.y) <= reach { return .endpoint(.start) }
-            if hypot(b.x - p.x, b.y - p.y) <= reach { return .endpoint(.end) }
+            let reach = max(7, min(handleReach, hypot(b.x - a.x, b.y - a.y) / 3))
+            let toStart = distance(a), toEnd = distance(b)
+            if min(toStart, toEnd) <= reach { return .endpoint(toStart <= toEnd ? .start : .end) }
         case .box:
             break
         }

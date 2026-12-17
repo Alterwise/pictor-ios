@@ -25,6 +25,8 @@ struct EditorView: View {
                 toolStrip
                 actionBar
             }
+            // 输入文字时键盘盖在工具条上就行，别把画布挤小。
+            .ignoresSafeArea(.keyboard)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }
@@ -49,14 +51,17 @@ struct EditorView: View {
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }
+                .accessibilityLabel(t("撤销", "Undo"))
                 .disabled(!model.controller.document.canUndo)
                 .keyboardShortcut("z", modifiers: .command)
             Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }
+                .accessibilityLabel(t("重做", "Redo"))
                 .disabled(!model.controller.document.canRedo)
                 .keyboardShortcut("z", modifiers: [.command, .shift])
             Button { if let image = model.export() { shareURL = Output.temporaryFile(image) } } label: {
                 Image(systemName: "square.and.arrow.up")
             }
+            .accessibilityLabel(t("分享", "Share"))
             Button { Task { await model.finish() } } label: { Text(t("完成", "Done")).bold() }
                 .keyboardShortcut(.return, modifiers: [])
         }
@@ -102,16 +107,24 @@ struct EditorView: View {
                 }
             }
             if let tool, [.text, .counter].contains(tool) {
-                Slider(value: Binding(get: { model.style.fontSize }, set: { var s = model.style; s.fontSize = $0; model.style = s }),
-                       in: 10...48)
-            } else if tool.map({ ![.spotlight, .crop, .magnifier].contains($0) }) ?? false {
-                Slider(value: Binding(get: { model.style.lineWidth }, set: { var s = model.style; s.lineWidth = $0; model.style = s }),
-                       in: tool == .mosaic || tool == .blur || tool == .highlighter ? 6...48 : 1...12)
+                styleSlider(\.fontSize, in: 10...48, label: t("字号", "Font size"))
+            } else if let tool, ![.spotlight, .crop, .magnifier, .measure].contains(tool) {
+                styleSlider(\.lineWidth, in: [.mosaic, .blur, .highlighter].contains(tool) ? 6...48 : 1...12,
+                            label: t("粗细", "Thickness"))
             } else {
                 Spacer()
             }
         }
         .padding(.horizontal, 14).frame(height: 44)
+    }
+
+    /// 拖滑块：一次拖动只算一步撤销。
+    private func styleSlider(_ key: WritableKeyPath<AnnotationStyle, CGFloat>, in range: ClosedRange<CGFloat>,
+                             label: String) -> some View {
+        Slider(value: Binding(get: { min(max(model.style[keyPath: key], range.lowerBound), range.upperBound) },
+                              set: { var s = model.style; s[keyPath: key] = $0; model.dragStyle(s) }),
+               in: range) { editing in if !editing { model.endStyleDrag() } }
+            .accessibilityLabel(label)
     }
 
     private var toolStrip: some View {
@@ -134,6 +147,8 @@ struct EditorView: View {
                 Text(title).font(.system(size: 10))
             }
             .frame(width: 54, height: 50)
+            // 有些图标会跟着语言变（「文字」在中文下会画成「格式」两个字），统一用英文那一版。
+            .environment(\.locale, Locale(identifier: "en"))
             .foregroundStyle(selected ? Color.white : Color.primary)
             .background(selected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 10))
         }
@@ -143,8 +158,9 @@ struct EditorView: View {
         .keyboardShortcut(KeyEquivalent(tool?.letter ?? "v"), modifiers: [])
     }
 
+    /// 按钮个数固定，选中标注时底栏不跳。
     private var actionBar: some View {
-        HStack {
+        HStack(spacing: 8) {
             actionButton("text.viewfinder", t("识别文字", "Text")) {
                 if let image = model.export() { recognizeImage = IdentifiedImage(image: image) }
             }
@@ -152,19 +168,24 @@ struct EditorView: View {
             actionButton("sparkles", t("美化", "Beautify")) {
                 if let image = model.export() { beautifyImage = IdentifiedImage(image: image) }
             }
-            if model.controller.selectedID != nil {
-                actionButton("trash", t("删除", "Delete")) { model.deleteSelected() }
-                    .keyboardShortcut(.delete, modifiers: [])
-            }
+            actionButton("trash", t("删除", "Delete"), role: .destructive) { model.deleteSelected() }
+                .disabled(model.controller.selectedID == nil)
+                .keyboardShortcut(.delete, modifiers: [])
         }
-        .padding(.horizontal, 10).padding(.bottom, 6)
+        .padding(.horizontal, 12).padding(.bottom, 6)
     }
 
-    private func actionButton(_ symbol: String, _ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol).font(.subheadline).frame(maxWidth: .infinity, minHeight: 36)
+    private func actionButton(_ symbol: String, _ title: String, role: ButtonRole? = nil,
+                              action: @escaping () -> Void) -> some View {
+        Button(role: role, action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: symbol).font(.system(size: 17)).frame(height: 20)
+                Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 40)
         }
         .buttonStyle(.bordered)
+        .buttonBorderShape(.roundedRectangle(radius: 14))
     }
 }
 

@@ -66,6 +66,10 @@ final class EditorModel: ObservableObject {
         set { controller.applyStyle(newValue); revision += 1 }
     }
 
+    /// 拖粗细、字号滑块时用：一路合并成一步撤销。
+    func dragStyle(_ style: AnnotationStyle) { controller.applyStyle(style, merging: true); revision += 1 }
+    func endStyleDrag() { controller.endStyleRun() }
+
     func commitText() {
         guard let editing = editingText else { return }
         let text = textDraft.trimmingCharacters(in: .whitespacesAndNewlines)
