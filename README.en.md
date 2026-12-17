@@ -14,7 +14,7 @@ It isn't on the App Store yet. To use it, build it with Xcode as described below
 
 ## Features
 
-Apple frameworks only, no third-party dependencies. Images and recognized text stay on the device. The interface is in English and Chinese and follows the system language.
+Apple frameworks only, no third-party dependencies. Images and recognized text stay on the device. The interface is in English and Chinese and follows the system language (Shortcuts action titles are Chinese only for now).
 
 - **Open an image**: pick from Photos, open the latest screenshot, paste, or use Share › Pictor from the screenshot editor or Photos. There are Shortcuts actions too, which you can bind to Back Tap.
 - **Annotate**: rectangle, ellipse, arrow, line, pen, highlighter, text, number, mosaic, blur, magnifier, spotlight, crop, measure. Pinch to zoom; select, move, resize and undo.
@@ -64,7 +64,7 @@ Run the tests:
 swift test --package-path PictorKit
 ```
 
-PictorKit was copied from the Mac app at v0.1.5. The two are maintained separately from here on.
+PictorCore was copied from the Mac app at v0.1.5, and PictorRender was adapted from its drawing code. The two apps are maintained separately from here on.
 
 Turn on the privacy check before you commit. It blocks local paths, email addresses, signing teams and the like:
 
