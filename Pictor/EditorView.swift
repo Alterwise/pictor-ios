@@ -80,6 +80,11 @@ struct EditorView: View {
                     Text(t("拖框", "Box")).tag(false)
                     Text(t("涂抹", "Brush")).tag(true)
                 }.pickerStyle(.segmented).frame(width: 130)
+            } else if tool == .crop {
+                Text(t("拖框裁剪，或按比例：", "Drag to crop, or:")).font(.caption).foregroundStyle(.secondary)
+                ForEach([("1:1", 1.0), ("4:3", 4.0 / 3), ("16:9", 16.0 / 9), ("9:16", 9.0 / 16)], id: \.0) { item in
+                    Button(item.0) { model.crop(ratio: item.1) }.buttonStyle(.bordered).controlSize(.small)
+                }
             } else if tool == .measure {
                 Picker("", selection: Binding(get: { model.controller.measureRectMode },
                                               set: { model.controller.measureRectMode = $0 })) {

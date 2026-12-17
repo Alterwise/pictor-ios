@@ -81,6 +81,19 @@ final class EditorModel: ObservableObject {
         revision += 1
     }
 
+    /// 裁剪预设比例（宽:高）：在当前画布里取最大的这个比例的框，居中裁，可撤销。
+    func crop(ratio: CGFloat) {
+        let size = controller.document.canvasSize
+        guard size.width > 0, size.height > 0, ratio > 0 else { return }
+        var w = size.width, h = size.width / ratio
+        if h > size.height { h = size.height; w = h * ratio }
+        let rect = CGRect(x: ((size.width - w) / 2).rounded(), y: ((size.height - h) / 2).rounded(),
+                          width: w.rounded(), height: h.rounded())
+        guard rect.width >= 8, rect.height >= 8, rect.size != size else { return }
+        controller.model.document.crop(to: rect)
+        revision += 1
+    }
+
     func undo() { controller.undo(); revision += 1 }
     func redo() { controller.redo(); revision += 1 }
     func deleteSelected() { controller.deleteSelected(); revision += 1 }
