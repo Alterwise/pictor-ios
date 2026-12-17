@@ -14,6 +14,7 @@ struct HomeView: View {
     @State private var loading = false
     @State private var demoDone = false
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var router = IntentRouter.shared
 
     var body: some View {
         NavigationStack {
@@ -80,6 +81,8 @@ struct HomeView: View {
         }
         .onAppear(perform: openDemoIfAsked)
         .onChange(of: scenePhase) { _, _ in openDemoIfAsked() }
+        .onChange(of: router.request) { _, _ in handleIntent() }
+        .task { handleIntent() }
     }
 
     private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
@@ -135,6 +138,18 @@ struct HomeView: View {
         }
         loading = false
         if let data, let image = UIImage(data: data), let cg = Output.upright(image) { editing = EditTarget(image: cg) }
+    }
+
+    /// 快捷指令传来的事：打开最近一张截图，或者打开传进来的图。
+    private func handleIntent() {
+        guard let request = router.request else { return }
+        router.request = nil
+        switch request {
+        case .latestScreenshot:
+            Task { await openLatestScreenshot() }
+        case let .image(data):
+            if let image = UIImage(data: data), let cg = Output.upright(image) { editing = EditTarget(image: cg) }
+        }
     }
 
     /// 模拟器自测用：启动参数 -demo 直接打开示例图，-demo-stitch 拼三张示例截图。
