@@ -383,7 +383,7 @@ struct SettingsView: View {
                 Section(t("关于", "About")) {
                     LabeledContent(t("版本", "Version"),
                                    value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
-                    Link(t("源代码（MIT）", "Source code (MIT)"), destination: URL(string: "https://github.com/Alterwise/pictor")!)
+                    Link(t("源代码（MIT）", "Source code (MIT)"), destination: URL(string: "https://github.com/Alterwise/pictor-ios")!)
                     if !L10n.isChinese {
                         Link("X @neo_yanxiao", destination: URL(string: "https://x.com/neo_yanxiao")!)
                     }

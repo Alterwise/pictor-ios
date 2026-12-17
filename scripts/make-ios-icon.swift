@@ -1,6 +1,6 @@
 // 生成 iOS 版的 App 图标（1024×1024，铺满不留透明边，系统自己切圆角）：
 // 和 Mac 版同一个图案，深靛蓝底上一个取景框的四个角，中间一颗珊瑚色的四角星。
-// 用法：swift ios/scripts/make-ios-icon.swift ios/Pictor/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+// 用法：swift scripts/make-ios-icon.swift Pictor/Assets.xcassets/AppIcon.appiconset/icon-1024.png
 import CoreGraphics
 import Foundation
 import ImageIO
